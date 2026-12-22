@@ -96,9 +96,7 @@ Annotations point to a line when the JSON parser reports where a syntax error is
 and otherwise to line 1 of the file. GitHub shows at most 10 error annotations per
 step; the job summary and the log have the rest.
 
-## Changes since v1.0.3
-
-These are on `main` and not yet part of a release:
+## Changes in v1.0.4
 
 - Invalid reports are annotated on their file, on the line of a JSON syntax error
   when the parser reports it and otherwise on line 1. A report with several
