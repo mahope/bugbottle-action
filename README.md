@@ -24,7 +24,45 @@ malformed or no files match. Zero dependencies — installs in about a second.
 |-------|----------|---------|-------------|
 | `reports-glob` | yes | — | Glob pattern for JSON report files to validate |
 | `require-screenshot` | no | `false` | Fail reports that carry no screenshot |
-| `max-report-size-kb` | no | `4096` | Fail any single report file larger than this |
+| `max-report-size-kb` | no | `4096` | Fail any single report file larger than this. Whole positive number; anything else fails the step |
+
+In `reports-glob`, `*` and `?` stay within one directory and `**/` matches any
+number of directories including none, so `reports/**/*.json` covers both
+`reports/a.json` and `reports/2026/12/a.json`.
+
+## Changes since v1.0.3
+
+These are on `main` and not yet part of a release:
+
+- **Security:** `%`, carriage returns and newlines from reports, file names and
+  inputs are escaped in the log. Before, a crafted report could emit its own
+  workflow commands.
+- `reports/**/*.json` now also matches files directly in `reports/`. Files that
+  were skipped before are validated now, so a job may start to fail on them.
+- An invalid `max-report-size-kb` (such as `abc`, `0` or `1.5`) fails the step
+  with a clear message instead of disabling the limit.
+- `?` in a glob no longer matches `/`.
+- Outputs are written to `$GITHUB_OUTPUT` instead of the deprecated
+  `::set-output` command.
+- Inputs are read only from the variables the runner sets
+  (`INPUT_REPORTS-GLOB`). The underscore form (`INPUT_REPORTS_GLOB`) is gone,
+  which only matters if you run `index.cjs` by hand.
+
+## Development
+
+The logic is maintained in [`action/` in mahope/bugbottle](https://github.com/mahope/bugbottle/tree/main/action).
+`index.cjs`, `action.yml` and `tests/action.test.ts` are vendored from a pinned
+commit, so don't edit them here. The few intentional differences (escaping, the
+`node24` runtime, the Marketplace description) are listed in `scripts/sync.mjs`.
+
+```sh
+node scripts/sync.mjs           # vendor the pinned commit
+node scripts/sync.mjs --check   # fail if the files differ from it (runs in CI)
+node --test tests/*.test.*      # Node 24
+```
+
+To update, change `COMMIT` in `scripts/sync.mjs`, run it and commit the result.
+A weekly workflow fails when `main` in mahope/bugbottle has moved on.
 
 ## Related
 
