@@ -28,19 +28,7 @@ function setInput(name, fallback) {
   return v === undefined || v === '' ? fallback : v;
 }
 
-/** Escapes workflow-command data the way GitHub's runner decodes it. */
-function escapeData(value) {
-  return String(value).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
-}
-
-/** The runner also accepts the legacy ##[command] form anywhere in a plain log line. */
-function escapeLog(value) {
-  return escapeData(value).replace(/##\[/g, '##%5B');
-}
-
-function fail(msg) {
-  process.stdout.write(`::error::${escapeData(msg)}\n`);
-}
+const { errorLine, escapeLog, fail, parseBoolean, writeSummary } = require('./reporting.cjs');
 
 function setOutput(name, value) {
   if (process.env.GITHUB_OUTPUT) {
@@ -138,12 +126,18 @@ function walk(dir, out) {
 
 function main() {
   const glob = setInput('reports-glob', null);
-  const requireScreenshot = String(setInput('require-screenshot', 'false')) === 'true';
+  const requireScreenshotInput = setInput('require-screenshot', 'false');
+  const requireScreenshot = parseBoolean(requireScreenshotInput);
   const maxKbInput = setInput('max-report-size-kb', '4096');
   const maxKb = Number(maxKbInput);
 
   if (/[^0-9]/.test(maxKbInput) || !Number.isSafeInteger(maxKb) || maxKb <= 0) {
     fail('configuration error: max-report-size-kb must be a positive safe integer in KB (whole decimal digits only; default 4096)');
+    process.exit(1);
+  }
+
+  if (requireScreenshot === null) {
+    fail(`configuration error: require-screenshot must be true or false, got '${requireScreenshotInput}'`);
     process.exit(1);
   }
 
@@ -162,30 +156,39 @@ function main() {
 
   let valid = 0;
   let invalid = 0;
+  const results = [];
   for (const file of files) {
     const rel = path.relative(process.cwd(), file).split(path.sep).join('/');
     let report = null;
+    let source = '';
     try {
       const sizeKb = fs.statSync(file).size / 1024;
       if (sizeKb > maxKb) throw new Error(`file larger than ${maxKb} KB`);
-      report = JSON.parse(fs.readFileSync(file, 'utf8'));
+      source = fs.readFileSync(file, 'utf8');
+      report = JSON.parse(source);
     } catch (e) {
       invalid++;
-      fail(`${rel}: unreadable or oversized (${e.message})`);
+      const reason = `unreadable or oversized (${e.message})`;
+      fail(`${rel}: ${reason}`, rel, errorLine(e, source));
+      results.push({ file: rel, reason });
       continue;
     }
     const problems = validateReport(report, { requireScreenshot });
     if (problems.length === 0) {
       valid++;
       process.stdout.write(`ok: ${escapeLog(rel)}\n`);
+      results.push({ file: rel });
     } else {
       invalid++;
-      for (const p of problems) fail(`${rel}: ${p}`);
+      const reason = problems.join('; ');
+      fail(`${rel}: ${reason}`, rel);
+      results.push({ file: rel, reason });
     }
   }
 
   setOutput('valid-count', String(valid));
   setOutput('invalid-count', String(invalid));
+  writeSummary(results);
   process.stdout.write(`bugbottle: ${valid} valid, ${invalid} invalid of ${files.length} report(s)\n`);
   process.exit(invalid > 0 ? 1 : 0);
 }

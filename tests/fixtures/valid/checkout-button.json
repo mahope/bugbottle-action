@@ -1,0 +1,17 @@
+{
+  "type": "bug",
+  "message": "The checkout button does nothing when I click it",
+  "context": {
+    "url": "https://example.com/checkout",
+    "viewport": "1280x800",
+    "userAgent": "Mozilla/5.0"
+  },
+  "console": [
+    {
+      "ts": "2026-12-22T09:14:03.120Z",
+      "level": "error",
+      "message": "TypeError: cart is undefined"
+    }
+  ],
+  "screenshotDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChAI9jU3DQgAAAABJRU5ErkJggg=="
+}

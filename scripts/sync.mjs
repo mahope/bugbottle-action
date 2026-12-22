@@ -25,22 +25,53 @@ const FILES = [
       ['#!/usr/bin/env node\n', '#!/usr/bin/env node\n// Vendored from mahope/bugbottle by scripts/sync.mjs. Do not edit by hand.\n'],
       [
         'function fail(msg) {\n  process.stdout.write(`::error::${msg}\\n`);\n}\n',
-        `/** Escapes workflow-command data the way GitHub's runner decodes it. */
-function escapeData(value) {
-  return String(value).replace(/%/g, '%25').replace(/\\r/g, '%0D').replace(/\\n/g, '%0A');
-}
-
-/** The runner also accepts the legacy ##[command] form anywhere in a plain log line. */
-function escapeLog(value) {
-  return escapeData(value).replace(/##\\[/g, '##%5B');
-}
-
-function fail(msg) {
-  process.stdout.write(\`::error::\${escapeData(msg)}\\n\`);
-}
+        "const { errorLine, escapeLog, fail, parseBoolean, writeSummary } = require('./reporting.cjs');\n",
+      ],
+      [
+        "  const requireScreenshot = String(setInput('require-screenshot', 'false')) === 'true';\n",
+        `  const requireScreenshotInput = setInput('require-screenshot', 'false');
+  const requireScreenshot = parseBoolean(requireScreenshotInput);
 `,
       ],
-      ['process.stdout.write(`ok: ${rel}\\n`);', 'process.stdout.write(`ok: ${escapeLog(rel)}\\n`);'],
+      [
+        "  if (!glob) {\n",
+        `  if (requireScreenshot === null) {
+    fail(\`configuration error: require-screenshot must be true or false, got '\${requireScreenshotInput}'\`);
+    process.exit(1);
+  }
+
+  if (!glob) {
+`,
+      ],
+      ['  let invalid = 0;\n', '  let invalid = 0;\n  const results = [];\n'],
+      ['    let report = null;\n', "    let report = null;\n    let source = '';\n"],
+      [
+        "      report = JSON.parse(fs.readFileSync(file, 'utf8'));\n",
+        "      source = fs.readFileSync(file, 'utf8');\n      report = JSON.parse(source);\n",
+      ],
+      [
+        '      fail(`${rel}: unreadable or oversized (${e.message})`);\n',
+        `      const reason = \`unreadable or oversized (\${e.message})\`;
+      fail(\`\${rel}: \${reason}\`, rel, errorLine(e, source));
+      results.push({ file: rel, reason });
+`,
+      ],
+      [
+        '      process.stdout.write(`ok: ${rel}\\n`);\n',
+        '      process.stdout.write(`ok: ${escapeLog(rel)}\\n`);\n      results.push({ file: rel });\n',
+      ],
+      [
+        // One annotation per report: GitHub shows at most 10 errors per step.
+        '      for (const p of problems) fail(`${rel}: ${p}`);\n',
+        `      const reason = problems.join('; ');
+      fail(\`\${rel}: \${reason}\`, rel);
+      results.push({ file: rel, reason });
+`,
+      ],
+      [
+        "  setOutput('invalid-count', String(invalid));\n",
+        "  setOutput('invalid-count', String(invalid));\n  writeSummary(results);\n",
+      ],
     ],
   },
   {
@@ -58,7 +89,14 @@ function fail(msg) {
   {
     from: 'tests/action.test.ts',
     to: 'tests/action.test.ts',
-    edits: [['"../action/index.cjs"', '"../index.cjs"']],
+    edits: [
+      ['"../action/index.cjs"', '"../index.cjs"'],
+      // The guard must let index.cjs load reporting.cjs.
+      ['file === ${JSON.stringify(ACTION)} ?', "String(file).endsWith('.cjs') ?"],
+      // Keep the runs in these tests out of the CI job's own summary.
+      ['      GITHUB_OUTPUT: outputFile,\n', '      GITHUB_OUTPUT: outputFile,\n      GITHUB_STEP_SUMMARY: "",\n'],
+      ['/::error::reports\\/bad\\.json: type', '/::error file=reports\\/bad\\.json,line=1::reports\\/bad\\.json: type'],
+    ],
   },
 ];
 

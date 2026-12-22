@@ -1,0 +1,63 @@
+# Runs the action the way a workflow does. The invalid fixtures are meant to
+# leave error annotations and failed files in the job summary.
+name: Self-test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  self-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Valid reports
+        id: valid
+        uses: ./
+        with:
+          reports-glob: tests/fixtures/valid/*.json
+
+      - name: Valid and invalid reports
+        id: mixed
+        continue-on-error: true
+        uses: ./
+        with:
+          reports-glob: tests/fixtures/**/*.json
+
+      - name: Capitalised boolean
+        id: screenshot
+        continue-on-error: true
+        uses: ./
+        with:
+          reports-glob: tests/fixtures/valid/*.json
+          require-screenshot: 'True'
+
+      - name: Unknown boolean
+        id: boolean
+        continue-on-error: true
+        uses: ./
+        with:
+          reports-glob: tests/fixtures/valid/*.json
+          require-screenshot: 'yes'
+
+      - name: Check outcomes and outputs
+        env:
+          ACTUAL: >-
+            valid=${{ steps.valid.outcome }}/${{ steps.valid.outputs.valid-count }}/${{ steps.valid.outputs.invalid-count }}
+            mixed=${{ steps.mixed.outcome }}/${{ steps.mixed.outputs.valid-count }}/${{ steps.mixed.outputs.invalid-count }}
+            screenshot=${{ steps.screenshot.outcome }}/${{ steps.screenshot.outputs.valid-count }}/${{ steps.screenshot.outputs.invalid-count }}
+            boolean=${{ steps.boolean.outcome }}/${{ steps.boolean.outputs.valid-count }}/${{ steps.boolean.outputs.invalid-count }}
+          EXPECTED: >-
+            valid=success/2/0
+            mixed=failure/2/2
+            screenshot=failure/1/1
+            boolean=failure//
+        run: |
+          echo "expected: $EXPECTED"
+          echo "actual:   $ACTUAL"
+          test "$ACTUAL" = "$EXPECTED"
