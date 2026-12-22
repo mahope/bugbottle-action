@@ -48,20 +48,20 @@ for (const [label, content, line] of [
   });
 }
 
-test('a line number quoted from the report is not used', () => {
+test('a line number quoted from the report is not used; line 1 is the fallback', () => {
   const { errors } = run({ 'a.json': 'x (line 9 column 9)' });
-  assert.ok(errors[0].startsWith('::error file=reports/a.json::'), errors[0]);
+  assert.ok(errors[0].startsWith('::error file=reports/a.json,line=1::'), errors[0]);
 });
 
 test('a report with several problems gets one annotation', () => {
   assert.deepEqual(run({ 'a.json': '{}', 'b.json': GOOD }).errors, [
-    '::error file=reports/a.json::reports/a.json: type must be one of bug, idea, other; message missing or too long',
+    '::error file=reports/a.json,line=1::reports/a.json: type must be one of bug, idea, other; message missing or too long',
   ]);
 });
 
 test('a comma or colon in a file name cannot add annotation properties', () => {
   const { errors } = run({ 'a,line=7:.json': '{}' });
-  assert.ok(errors[0].startsWith('::error file=reports/a%2Cline=7%3A.json::'), errors[0]);
+  assert.ok(errors[0].startsWith('::error file=reports/a%2Cline=7%3A.json,line=1::'), errors[0]);
 });
 
 test('the summary counts the files and lists failed ones first with the reason', () => {

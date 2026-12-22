@@ -93,15 +93,16 @@ as a PNG data URL.
 - At least one file matches `reports-glob`.
 
 Annotations point to a line when the JSON parser reports where a syntax error is,
-and otherwise to the file. GitHub shows at most 10 error annotations per step;
-the job summary and the log have the rest.
+and otherwise to line 1 of the file. GitHub shows at most 10 error annotations per
+step; the job summary and the log have the rest.
 
 ## Changes since v1.0.3
 
 These are on `main` and not yet part of a release:
 
-- Invalid reports are annotated on their file, with the line for most JSON syntax
-  errors. A report with several problems gets one error instead of one per problem.
+- Invalid reports are annotated on their file, on the line of a JSON syntax error
+  when the parser reports it and otherwise on line 1. A report with several
+  problems gets one error instead of one per problem.
 - The job summary shows a table of the files checked, passed and failed, with the
   reason.
 - `require-screenshot` accepts `True` and `TRUE`, which were silently ignored

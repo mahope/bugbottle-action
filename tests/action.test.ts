@@ -85,7 +85,7 @@ test("valid reports pass and exit 0", () => {
 test("malformed report fails with ::error annotations", () => {
   const r = runAction({ "reports/bad.json": JSON.stringify({ type: "nope", message: "" }) });
   assert.equal(r.code, 1);
-  assert.match(r.out, /::error file=reports\/bad\.json::reports\/bad\.json: type must be one of/);
+  assert.match(r.out, /::error file=reports\/bad\.json,line=1::reports\/bad\.json: type must be one of/);
   assert.equal(r.outputs, "existing=value\nvalid-count=0\ninvalid-count=1\n");
   assert.doesNotMatch(r.out, /::set-output/);
 });

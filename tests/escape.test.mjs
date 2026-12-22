@@ -36,7 +36,7 @@ for (const [label, eol, escaped] of [['\\n', '\n', '%0A'], ['\\r', '\r', '%0D'],
     const { code, lines } = run('h.json', `x${eol}::warning::INJ${eol}`);
     assert.equal(code, 1);
     assert.equal(lines.length, 2, lines.join('\n'));
-    assert.ok(lines[0].startsWith('::error file=reports/h.json::reports/h.json: unreadable or oversized ('), lines[0]);
+    assert.ok(lines[0].startsWith('::error file=reports/h.json,line=1::reports/h.json: unreadable or oversized ('), lines[0]);
     assert.ok(lines[0].includes(`x${escaped}::warning::INJ${escaped}`), lines[0]);
     assert.equal(lines[1], SUMMARY_INVALID);
   });
@@ -52,7 +52,7 @@ test('hostile file name is escaped when the report is invalid', () => {
   const { code, lines } = run('a\r\n::warning::INJ%', '{}');
   assert.equal(code, 1);
   assert.deepEqual(lines, [
-    '::error file=reports/a%0D%0A%3A%3Awarning%3A%3AINJ%25::reports/a%0D%0A::warning::INJ%25: '
+    '::error file=reports/a%0D%0A%3A%3Awarning%3A%3AINJ%25,line=1::reports/a%0D%0A::warning::INJ%25: '
       + 'type must be one of bug, idea, other; message missing or too long',
     SUMMARY_INVALID,
   ]);

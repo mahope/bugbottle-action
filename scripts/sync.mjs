@@ -95,7 +95,7 @@ const FILES = [
       ['file === ${JSON.stringify(ACTION)} ?', "String(file).endsWith('.cjs') ?"],
       // Keep the runs in these tests out of the CI job's own summary.
       ['      GITHUB_OUTPUT: outputFile,\n', '      GITHUB_OUTPUT: outputFile,\n      GITHUB_STEP_SUMMARY: "",\n'],
-      ['/::error::reports\\/bad\\.json: type', '/::error file=reports\\/bad\\.json::reports\\/bad\\.json: type'],
+      ['/::error::reports\\/bad\\.json: type', '/::error file=reports\\/bad\\.json,line=1::reports\\/bad\\.json: type'],
     ],
   },
 ];

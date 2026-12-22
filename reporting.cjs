@@ -25,11 +25,12 @@ function escapeLog(value) {
   return escapeData(value).replace(/##\[/g, '##%5B');
 }
 
-/** Prints an error; with a file (and line) it becomes an annotation on the diff. */
-function fail(msg, file, line) {
-  let properties = '';
-  if (file !== undefined) properties += ` file=${escapeProperty(file)}`;
-  if (line !== undefined) properties += `,line=${line}`;
+/**
+ * Prints an error; with a file it becomes an annotation on that file. Without a
+ * line GitHub records line 0, which is not in any diff, so line 1 is the fallback.
+ */
+function fail(msg, file, line = 1) {
+  const properties = file === undefined ? '' : ` file=${escapeProperty(file)},line=${line}`;
   process.stdout.write(`::error${properties}::${escapeData(msg)}\n`);
 }
 
