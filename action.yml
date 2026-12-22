@@ -1,9 +1,5 @@
 name: 'Bugbottle Report Validator'
-description: >
-  Validate bug reports collected by the bugbottle browser widget inside a CI
-  workflow — e.g. reports exported from your endpoint as JSON files in the
-  repository or an artifact. Fails the job when a report is malformed, so bad
-  data never reaches your issue tracker.
+description: 'Validate bugbottle bug reports in CI and fail the job when a report is malformed.'
 author: 'mahope'
 
 branding:
