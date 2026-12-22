@@ -17,6 +17,7 @@ function run(name, content, glob = 'reports/*') {
     writeFileSync(join(dir, 'reports', name), content);
     const env = { ...process.env, 'INPUT_REPORTS-GLOB': glob };
     delete env.GITHUB_OUTPUT;
+    delete env.GITHUB_STEP_SUMMARY;
     const result = spawnSync(process.execPath, [ACTION], { cwd: dir, env, encoding: 'utf8' });
     assert.ifError(result.error);
     assert.equal(result.stderr, '');
@@ -35,7 +36,7 @@ for (const [label, eol, escaped] of [['\\n', '\n', '%0A'], ['\\r', '\r', '%0D'],
     const { code, lines } = run('h.json', `x${eol}::warning::INJ${eol}`);
     assert.equal(code, 1);
     assert.equal(lines.length, 2, lines.join('\n'));
-    assert.ok(lines[0].startsWith('::error::reports/h.json: unreadable or oversized ('), lines[0]);
+    assert.ok(lines[0].startsWith('::error file=reports/h.json::reports/h.json: unreadable or oversized ('), lines[0]);
     assert.ok(lines[0].includes(`x${escaped}::warning::INJ${escaped}`), lines[0]);
     assert.equal(lines[1], SUMMARY_INVALID);
   });
@@ -51,8 +52,8 @@ test('hostile file name is escaped when the report is invalid', () => {
   const { code, lines } = run('a\r\n::warning::INJ%', '{}');
   assert.equal(code, 1);
   assert.deepEqual(lines, [
-    '::error::reports/a%0D%0A::warning::INJ%25: type must be one of bug, idea, other',
-    '::error::reports/a%0D%0A::warning::INJ%25: message missing or too long',
+    '::error file=reports/a%0D%0A%3A%3Awarning%3A%3AINJ%25::reports/a%0D%0A::warning::INJ%25: '
+      + 'type must be one of bug, idea, other; message missing or too long',
     SUMMARY_INVALID,
   ]);
 });

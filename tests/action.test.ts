@@ -30,7 +30,7 @@ function runAction(files: Record<string,string>, env: Record<string,string> = {}
 const readFile = fs.readFileSync;
 const refuse = () => { throw new Error('report access before configuration validation'); };
 fs.readdirSync = refuse;
-fs.readFileSync = (file, ...args) => file === ${JSON.stringify(ACTION)} ? readFile(file, ...args) : refuse();
+fs.readFileSync = (file, ...args) => String(file).endsWith('.cjs') ? readFile(file, ...args) : refuse();
 require(${JSON.stringify(ACTION)});`);
       args[0] = guard;
     }
@@ -42,6 +42,7 @@ require(${JSON.stringify(ACTION)});`);
       "INPUT_REQUIRE-SCREENSHOT": "false",
       "INPUT_MAX-REPORT-SIZE-KB": "4096",
       GITHUB_OUTPUT: outputFile,
+      GITHUB_STEP_SUMMARY: "",
       ...env,
     };
     if (env.GITHUB_OUTPUT === "") delete runnerEnv.GITHUB_OUTPUT;
@@ -84,7 +85,7 @@ test("valid reports pass and exit 0", () => {
 test("malformed report fails with ::error annotations", () => {
   const r = runAction({ "reports/bad.json": JSON.stringify({ type: "nope", message: "" }) });
   assert.equal(r.code, 1);
-  assert.match(r.out, /::error::reports\/bad\.json: type must be one of/);
+  assert.match(r.out, /::error file=reports\/bad\.json::reports\/bad\.json: type must be one of/);
   assert.equal(r.outputs, "existing=value\nvalid-count=0\ninvalid-count=1\n");
   assert.doesNotMatch(r.out, /::set-output/);
 });
