@@ -26,5 +26,5 @@ outputs:
     description: 'Number of invalid/malformed reports.'
 
 runs:
-  using: 'node20'
+  using: 'node24'
   main: 'index.cjs'
